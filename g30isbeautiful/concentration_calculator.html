@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G30 is Beautiful - Solution Concentration Calculator</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="g30-styles.css">
+    <style>
+        .calc-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .calc-subtitle {
+            color: #555;
+            font-size: 15px;
+            max-width: 640px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        .calc-card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e4e8;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            margin: 0 0 14px 0;
+            font-size: 17px;
+            color: #004231;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #444;
+        }
+
+        .input-control {
+            width: 100%;
+            min-height: 42px;
+            padding: 8px 12px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+            color: #222;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .input-control:focus {
+            border-color: #00664a;
+        }
+
+        .inline-pair {
+            display: flex;
+            gap: 8px;
+        }
+
+        .inline-pair .input-control:first-child {
+            flex: 2;
+        }
+
+        .inline-pair .input-control:last-child {
+            flex: 1;
+            min-width: 80px;
+        }
+
+        /* Quick formula bar */
+        .formula-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .formula-bar .input-control {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* Element rows */
+        .element-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .element-row {
+            display: grid;
+            grid-template-columns: 1fr 110px 42px;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn {
+            background-color: #00664a;
+            color: #ffffff;
+            border: none;
+            min-height: 42px;
+            padding: 8px 14px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background-color: #004231;
+        }
+
+        .btn-secondary {
+            background-color: #e9ecef;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background-color: #dee2e6;
+        }
+
+        .btn-remove {
+            background-color: #f8d7da;
+            color: #842029;
+            padding: 0;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .btn-remove:hover {
+            background-color: #f1aeb5;
+        }
+
+        .solid-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .formula-summary {
+            font-size: 14px;
+            color: #444;
+        }
+
+        .formula-summary strong {
+            color: #00664a;
+        }
+
+        /* Results Grid */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e4e8;
+        }
+
+        .result-card.highlight {
+            border-color: #00664a;
+            background: #f3faf7;
+        }
+
+        .result-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #00664a;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        .result-sub {
+            font-size: 13px;
+            color: #666;
+            margin-top: 6px;
+        }
+
+        .error-text {
+            color: #b02a37;
+            font-size: 13px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 16px;
+            color: #00664a;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .main-content {
+                padding: 14px;
+                margin: 10px auto;
+            }
+
+            .calc-card {
+                padding: 15px;
+            }
+
+            .element-row {
+                grid-template-columns: 1fr 86px 40px;
+                gap: 6px;
+            }
+
+            .result-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <img src="favicon.png" alt="G30 Logo" class="logo-image">
+            <div class="logo-text"> is beautiful.</div>
+        </div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="https://dibbywang.itch.io/get-30-germans-at-my-establishment">Games</a>
+            <a href="https://tact.ac.thers.ac.jp/portal">TACT</a>
+            <a href="https://portal.nagoya-u.ac.jp/portal">Portal</a>
+            <a href="resources.html">Resources</a>
+        </div>
+        <div class="user-options"></div>
+    </div>
+
+    <div class="main-content">
+        <a href="resources.html" class="back-link">&larr; Back to Resources</a>
+
+        <div class="calc-header">
+            <h1 class="page-title" style="margin-bottom: 10px;">Solution Concentration Calculator</h1>
+            <p class="calc-subtitle">
+                Build your solid from its elements and stoichiometry, choose your concentration type, and calculate both the <strong>g/L</strong> amount and the exact mass to weigh.
+            </p>
+        </div>
+
+        <!-- Output Cards -->
+        <div class="results-grid">
+            <div class="result-card highlight">
+                <div class="result-label">Mass per Liter</div>
+                <div class="result-value" id="outGPerL">—</div>
+                <div class="result-sub" id="outGPerLSub">grams per liter (g/L)</div>
+            </div>
+            <div class="result-card highlight">
+                <div class="result-label">Solid to Weigh</div>
+                <div class="result-value" id="outWeigh">—</div>
+                <div class="result-sub" id="outWeighSub">for target volume</div>
+            </div>
+            <div class="result-card">
+                <div class="result-label">Molar Mass</div>
+                <div class="result-value" id="outMolarMass">—</div>
+                <div class="result-sub" id="outFormulaDisplay">g/mol</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Solid Composition -->
+        <div class="calc-card">
+            <h2 class="section-title">1. Solid Elements &amp; Stoichiometry</h2>
+
+            <div class="formula-bar">
+                <input type="text" id="formulaInput" class="input-control" placeholder="Optional: type formula (e.g. NaCl, CuSO4*5H2O, Ca(OH)2)" aria-label="Chemical formula">
+                <button type="button" class="btn btn-secondary" id="parseFormulaBtn">Load Formula</button>
+            </div>
+            <div class="error-text" id="formulaError"></div>
+
+            <div class="element-rows" id="elementRows"></div>
+
+            <div class="solid-actions">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn" id="addElementBtn">+ Add Element</button>
+                    <button type="button" class="btn btn-secondary" id="resetSolidBtn">Reset (NaCl)</button>
+                </div>
+                <div class="formula-summary" id="solidSummary"></div>
+            </div>
+        </div>
+
+        <!-- Step 2: Target Concentration & Volume -->
+        <div class="calc-card">
+            <h2 class="section-title">2. Target Concentration &amp; Volume</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="concType">Concentration Type</label>
+                    <select id="concType" class="input-control">
+                        <option value="M">Molarity (M — mol/L)</option>
+                        <option value="mM">Millimolar (mM — mmol/L)</option>
+                        <option value="uM">Micromolar (µM — µmol/L)</option>
+                        <option value="N">Normality (N — eq/L)</option>
+                        <option value="wv">Percent w/v (% w/v — g/100 mL)</option>
+                        <option value="ppm">Parts per Million (ppm — mg/L)</option>
+                        <option value="gL">Mass Concentration (g/L)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetConc" id="targetConcLabel">Target Concentration (M)</label>
+                    <input type="number" id="targetConc" class="input-control" value="0.1" min="0" step="any">
+                </div>
+
+                <div class="form-group" id="valenceGroup" style="display: none;">
+                    <label for="valenceInput">Equivalents per Mole (n)</label>
+                    <input type="number" id="valenceInput" class="input-control" value="1" min="1" step="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="targetVol">Target Solution Volume</label>
+                    <div class="inline-pair">
+                        <input type="number" id="targetVol" class="input-control" value="250" min="0" step="any">
+                        <select id="volUnit" class="input-control" aria-label="Volume unit">
+                            <option value="mL" selected>mL</option>
+                            <option value="L">L</option>
+                            <option value="uL">µL</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Standard IUPAC atomic weights (g/mol)
+        const ELEMENTS = [
+            ["H", "Hydrogen", 1.008], ["He", "Helium", 4.0026],
+            ["Li", "Lithium", 6.94], ["Be", "Beryllium", 9.0122], ["B", "Boron", 10.81],
+            ["C", "Carbon", 12.011], ["N", "Nitrogen", 14.007], ["O", "Oxygen", 15.999],
+            ["F", "Fluorine", 18.998], ["Ne", "Neon", 20.180],
+            ["Na", "Sodium", 22.990], ["Mg", "Magnesium", 24.305], ["Al", "Aluminum", 26.982],
+            ["Si", "Silicon", 28.085], ["P", "Phosphorus", 30.974], ["S", "Sulfur", 32.06],
+            ["Cl", "Chlorine", 35.45], ["Ar", "Argon", 39.948],
+            ["K", "Potassium", 39.098], ["Ca", "Calcium", 40.078], ["Sc", "Scandium", 44.956],
+            ["Ti", "Titanium", 47.867], ["V", "Vanadium", 50.942], ["Cr", "Chromium", 51.996],
+            ["Mn", "Manganese", 54.938], ["Fe", "Iron", 55.845], ["Co", "Cobalt", 58.933],
+            ["Ni", "Nickel", 58.693], ["Cu", "Copper", 63.546], ["Zn", "Zinc", 65.38],
+            ["Ga", "Gallium", 69.723], ["Ge", "Germanium", 72.630], ["As", "Arsenic", 74.922],
+            ["Se", "Selenium", 78.971], ["Br", "Bromine", 79.904], ["Kr", "Krypton", 83.798],
+            ["Rb", "Rubidium", 85.468], ["Sr", "Strontium", 87.62], ["Y", "Yttrium", 88.906],
+            ["Zr", "Zirconium", 91.224], ["Nb", "Niobium", 92.906], ["Mo", "Molybdenum", 95.95],
+            ["Tc", "Technetium", 98], ["Ru", "Ruthenium", 101.07], ["Rh", "Rhodium", 102.91],
+            ["Pd", "Palladium", 106.42], ["Ag", "Silver", 107.87], ["Cd", "Cadmium", 112.41],
+            ["In", "Indium", 114.82], ["Sn", "Tin", 118.71], ["Sb", "Antimony", 121.76],
+            ["Te", "Tellurium", 127.60], ["I", "Iodine", 126.90], ["Xe", "Xenon", 131.29],
+            ["Cs", "Cesium", 132.91], ["Ba", "Barium", 137.33], ["La", "Lanthanum", 138.91],
+            ["Ce", "Cerium", 140.12], ["Pr", "Praseodymium", 140.91], ["Nd", "Neodymium", 144.24],
+            ["Pm", "Promethium", 145], ["Sm", "Samarium", 150.36], ["Eu", "Europium", 151.96],
+            ["Gd", "Gadolinium", 157.25], ["Tb", "Terbium", 158.93], ["Dy", "Dysprosium", 162.50],
+            ["Ho", "Holmium", 164.93], ["Er", "Erbium", 167.26], ["Tm", "Thulium", 168.93],
+            ["Yb", "Ytterbium", 173.05], ["Lu", "Lutetium", 174.97], ["Hf", "Hafnium", 178.49],
+            ["Ta", "Tantalum", 180.95], ["W", "Tungsten", 183.84], ["Re", "Rhenium", 186.21],
+            ["Os", "Osmium", 190.23], ["Ir", "Iridium", 192.22], ["Pt", "Platinum", 195.08],
+            ["Au", "Gold", 196.97], ["Hg", "Mercury", 200.59], ["Tl", "Thallium", 204.38],
+            ["Pb", "Lead", 207.2], ["Bi", "Bismuth", 208.98], ["Po", "Polonium", 209],
+            ["At", "Astatine", 210], ["Rn", "Radon", 222], ["Fr", "Francium", 223],
+            ["Ra", "Radium", 226], ["Ac", "Actinium", 227], ["Th", "Thorium", 232.04],
+            ["Pa", "Protactinium", 231.04], ["U", "Uranium", 238.03], ["Np", "Neptunium", 237],
+            ["Pu", "Plutonium", 244], ["Am", "Americium", 243], ["Cm", "Curium", 247],
+            ["Bk", "Berkelium", 247], ["Cf", "Californium", 251], ["Es", "Einsteinium", 252],
+            ["Fm", "Fermium", 257], ["Md", "Mendelevium", 258], ["No", "Nobelium", 259],
+            ["Lr", "Lawrencium", 266], ["Rf", "Rutherfordium", 267], ["Db", "Dubnium", 268],
+            ["Sg", "Seaborgium", 269], ["Bh", "Bohrium", 270], ["Hs", "Hassium", 277],
+            ["Mt", "Meitnerium", 278], ["Ds", "Darmstadtium", 281], ["Rg", "Roentgenium", 282],
+            ["Cn", "Copernicium", 285], ["Nh", "Nihonium", 286], ["Fl", "Flerovium", 289],
+            ["Mc", "Moscovium", 290], ["Lv", "Livermorium", 293], ["Ts", "Tennessine", 294],
+            ["Og", "Oganesson", 294]
+        ];
+
+        const ELEMENT_MAP = Object.fromEntries(ELEMENTS.map(([sym, name, mass]) => [sym, { name, mass }]));
+
+        const CONC_LABELS = {
+            M: "Target Concentration (M)",
+            mM: "Target Concentration (mM)",
+            uM: "Target Concentration (µM)",
+            N: "Target Concentration (N)",
+            wv: "Target Concentration (% w/v)",
+            ppm: "Target Concentration (ppm)",
+            gL: "Target Concentration (g/L)"
+        };
+
+        const elementRowsEl = document.getElementById("elementRows");
+        const formulaInput = document.getElementById("formulaInput");
+        const formulaError = document.getElementById("formulaError");
+        const concTypeEl = document.getElementById("concType");
+        const targetConcEl = document.getElementById("targetConc");
+        const targetConcLabel = document.getElementById("targetConcLabel");
+        const valenceGroup = document.getElementById("valenceGroup");
+        const valenceInput = document.getElementById("valenceInput");
+        const targetVolEl = document.getElementById("targetVol");
+        const volUnitEl = document.getElementById("volUnit");
+
+        function buildElementOptions(selectedSymbol) {
+            return ELEMENTS.map(([sym, name, mass]) => {
+                const sel = sym === selectedSymbol ? " selected" : "";
+                return `<option value="${sym}"${sel}>${sym} — ${name} (${mass})</option>`;
+            }).join("");
+        }
+
+        function addElementRow(symbol = "Na", count = 1) {
+            const row = document.createElement("div");
+            row.className = "element-row";
+            row.innerHTML = `
+                <select class="input-control el-select" aria-label="Element">
+                    ${buildElementOptions(symbol)}
+                </select>
+                <input type="number" class="input-control el-count" value="${count}" min="0" step="any" aria-label="Stoichiometry">
+                <button type="button" class="btn btn-remove" title="Remove element" aria-label="Remove element">&times;</button>
+            `;
+
+            row.querySelector(".el-select").addEventListener("change", calculate);
+            row.querySelector(".el-count").addEventListener("input", calculate);
+            row.querySelector(".btn-remove").addEventListener("click", () => {
+                if (elementRowsEl.children.length > 1) {
+                    row.remove();
+                    calculate();
+                }
+            });
+
+            elementRowsEl.appendChild(row);
+        }
+
+        function setSolidRows(entries) {
+            elementRowsEl.innerHTML = "";
+            entries.forEach(([sym, count]) => addElementRow(sym, count));
+            calculate();
+        }
+
+        // Parses formulas like NaCl, Ca(OH)2, CuSO4*5H2O, CuSO4·5H2O
+        function parseFormula(raw) {
+            const cleaned = raw.trim().replace(/\s+/g, "");
+            if (!cleaned) throw new Error("Enter a chemical formula first.");
+
+            const parts = cleaned.split(/[·*•.]/);
+            const totals = {};
+
+            for (const part of parts) {
+                if (!part) throw new Error("Invalid separator in formula.");
+                let idx = 0;
+                let multiplier = 1;
+                const leadNum = part.match(/^\d+/);
+                if (leadNum) {
+                    multiplier = parseInt(leadNum[0], 10);
+                    idx = leadNum[0].length;
+                }
+
+                const stack = [{}];
+                while (idx < part.length) {
+                    const ch = part[idx];
+                    if (ch === "(" || ch === "[") {
+                        stack.push({});
+                        idx++;
+                    } else if (ch === ")" || ch === "]") {
+                        if (stack.length === 1) throw new Error("Unmatched closing bracket.");
+                        idx++;
+                        const numMatch = part.slice(idx).match(/^\d+(\.\d+)?/);
+                        const factor = numMatch ? parseFloat(numMatch[0]) : 1;
+                        if (numMatch) idx += numMatch[0].length;
+                        const group = stack.pop();
+                        const top = stack[stack.length - 1];
+                        for (const [el, cnt] of Object.entries(group)) {
+                            top[el] = (top[el] || 0) + cnt * factor;
+                        }
+                    } else if (/[A-Z]/.test(ch)) {
+                        const symMatch = part.slice(idx).match(/^[A-Z][a-z]?/);
+                        const sym = symMatch[0];
+                        if (!ELEMENT_MAP[sym]) throw new Error(`Unknown element: ${sym}`);
+                        idx += sym.length;
+                        const numMatch = part.slice(idx).match(/^\d+(\.\d+)?/);
+                        const cnt = numMatch ? parseFloat(numMatch[0]) : 1;
+                        if (numMatch) idx += numMatch[0].length;
+                        const top = stack[stack.length - 1];
+                        top[sym] = (top[sym] || 0) + cnt;
+                    } else {
+                        throw new Error(`Unexpected character "${ch}" in formula.`);
+                    }
+                }
+
+                if (stack.length !== 1) throw new Error("Unclosed bracket in formula.");
+                for (const [el, cnt] of Object.entries(stack[0])) {
+                    totals[el] = (totals[el] || 0) + cnt * multiplier;
+                }
+            }
+
+            const entries = Object.entries(totals);
+            if (!entries.length) throw new Error("No elements found.");
+            return entries;
+        }
+
+        function formatSmart(value, unit) {
+            if (!isFinite(value) || value < 0) return "—";
+            if (value === 0) return `0 ${unit}`;
+            if (value >= 1000) return `${value.toFixed(2)} ${unit}`;
+            if (value >= 1) return `${value.toFixed(4).replace(/\.?0+$/, "")} ${unit}`;
+            if (value >= 0.001) return `${value.toPrecision(4).replace(/\.?0+$/, "")} ${unit}`;
+            return `${value.toExponential(3)} ${unit}`;
+        }
+
+        function calculate() {
+            const rows = Array.from(elementRowsEl.querySelectorAll(".element-row"));
+            let molarMass = 0;
+            const formulaParts = [];
+
+            for (const row of rows) {
+                const sym = row.querySelector(".el-select").value;
+                const count = parseFloat(row.querySelector(".el-count").value);
+                if (!isNaN(count) && count > 0 && ELEMENT_MAP[sym]) {
+                    molarMass += ELEMENT_MAP[sym].mass * count;
+                    formulaParts.push(count === 1 ? sym : `${sym}${count}`);
+                }
+            }
+
+            const type = concTypeEl.value;
+            targetConcLabel.textContent = CONC_LABELS[type];
+            valenceGroup.style.display = type === "N" ? "flex" : "none";
+
+            const conc = parseFloat(targetConcEl.value);
+            const vol = parseFloat(targetVolEl.value);
+            const volUnit = volUnitEl.value;
+            const valence = Math.max(1, parseFloat(valenceInput.value) || 1);
+
+            const volInLiters = volUnit === "L" ? vol : volUnit === "mL" ? vol / 1000 : vol / 1e6;
+
+            document.getElementById("outMolarMass").textContent = molarMass > 0 ? molarMass.toFixed(3) : "—";
+            document.getElementById("outFormulaDisplay").textContent = formulaParts.length ? `${formulaParts.join("")} (g/mol)` : "g/mol";
+            document.getElementById("solidSummary").innerHTML = molarMass > 0
+                ? `Formula: <strong>${formulaParts.join("")}</strong> &bull; Molar mass: <strong>${molarMass.toFixed(3)} g/mol</strong>`
+                : "Add at least one element with count &gt; 0.";
+
+            if (molarMass <= 0 || isNaN(conc) || conc < 0) {
+                document.getElementById("outGPerL").textContent = "—";
+                document.getElementById("outGPerLSub").textContent = "grams per liter (g/L)";
+                document.getElementById("outWeigh").textContent = "—";
+                document.getElementById("outWeighSub").textContent = "for target volume";
+                return;
+            }
+
+            let gPerL = 0;
+            if (type === "M") gPerL = conc * molarMass;
+            else if (type === "mM") gPerL = (conc * 1e-3) * molarMass;
+            else if (type === "uM") gPerL = (conc * 1e-6) * molarMass;
+            else if (type === "N") gPerL = (conc / valence) * molarMass;
+            else if (type === "wv") gPerL = conc * 10;
+            else if (type === "ppm") gPerL = conc * 1e-3;
+            else if (type === "gL") gPerL = conc;
+
+            const equivM = gPerL / molarMass;
+            document.getElementById("outGPerL").textContent = formatSmart(gPerL, "g/L");
+            document.getElementById("outGPerLSub").textContent = `= ${formatSmart(equivM, "M")} (${formatSmart(gPerL, "mg/mL")})`;
+
+            if (isNaN(vol) || vol < 0) {
+                document.getElementById("outWeigh").textContent = "—";
+                document.getElementById("outWeighSub").textContent = "enter valid volume";
+                return;
+            }
+
+            const massGrams = gPerL * volInLiters;
+            if (massGrams > 0 && massGrams < 0.01) {
+                document.getElementById("outWeigh").textContent = formatSmart(massGrams * 1000, "mg");
+                document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams, "g")} in ${vol} ${volUnit}`;
+            } else {
+                document.getElementById("outWeigh").textContent = formatSmart(massGrams, "g");
+                document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams * 1000, "mg")} in ${vol} ${volUnit}`;
+            }
+        }
+
+        document.getElementById("addElementBtn").addEventListener("click", () => {
+            addElementRow("O", 1);
+            calculate();
+        });
+
+        document.getElementById("resetSolidBtn").addEventListener("click", () => {
+            formulaInput.value = "";
+            formulaError.style.display = "none";
+            setSolidRows([["Na", 1], ["Cl", 1]]);
+        });
+
+        document.getElementById("parseFormulaBtn").addEventListener("click", () => {
+            try {
+                const entries = parseFormula(formulaInput.value);
+                formulaError.style.display = "none";
+                setSolidRows(entries);
+            } catch (err) {
+                formulaError.textContent = err.message;
+                formulaError.style.display = "block";
+            }
+        });
+
+        formulaInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                document.getElementById("parseFormulaBtn").click();
+            }
+        });
+
+        [concTypeEl, targetConcEl, valenceInput, targetVolEl, volUnitEl].forEach((el) => {
+            el.addEventListener("input", calculate);
+            el.addEventListener("change", calculate);
+        });
+
+        // Initial default: NaCl
+        setSolidRows([["Na", 1], ["Cl", 1]]);
+    </script>
+</body>
+</html>
