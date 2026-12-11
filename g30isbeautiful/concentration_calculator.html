@@ -37,6 +37,53 @@
             padding-bottom: 8px;
         }
 
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+        }
+
+        .section-header .section-title {
+            margin: 0;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .btn-lock {
+            min-height: 36px;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn-lock.locked {
+            background-color: #b45309;
+            color: #ffffff;
+        }
+
+        .btn-lock.locked:hover {
+            background-color: #92400e;
+        }
+
+        .solid-locked .solid-inputs {
+            opacity: 0.6;
+        }
+
+        .search-divider {
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #666;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+
         .form-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -97,6 +144,62 @@
         .formula-bar .input-control {
             flex: 1;
             min-width: 180px;
+        }
+
+        /* Compound search dropdown */
+        .search-wrap {
+            position: relative;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            background: #ffffff;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            max-height: 230px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .search-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .search-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-item:hover {
+            background: #f3faf7;
+        }
+
+        .search-item-name {
+            font-weight: bold;
+            color: #222;
+        }
+
+        .search-item-meta {
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #666;
         }
 
         /* Element rows */
@@ -288,7 +391,7 @@
                 <div class="result-sub" id="outGPerLSub">grams per liter (g/L)</div>
             </div>
             <div class="result-card highlight">
-                <div class="result-label">Solid to Weigh</div>
+                <div class="result-label" id="outPrimaryLabel">Solid to Weigh</div>
                 <div class="result-value" id="outWeigh">—</div>
                 <div class="result-sub" id="outWeighSub">for target volume</div>
             </div>
@@ -300,30 +403,58 @@
         </div>
 
         <!-- Step 1: Solid Composition -->
-        <div class="calc-card">
-            <h2 class="section-title">1. Solid Elements &amp; Stoichiometry</h2>
-
-            <div class="formula-bar">
-                <input type="text" id="formulaInput" class="input-control" placeholder="Optional: type formula (e.g. NaCl, CuSO4*5H2O, Ca(OH)2)" aria-label="Chemical formula">
-                <button type="button" class="btn btn-secondary" id="parseFormulaBtn">Load Formula</button>
+        <div class="calc-card" id="solidCard">
+            <div class="section-header">
+                <h2 class="section-title">1. Solid Compound or Molar Mass</h2>
+                <button type="button" class="btn btn-secondary btn-lock" id="lockSolidBtn" aria-pressed="false">Lock Solid</button>
             </div>
-            <div class="error-text" id="formulaError"></div>
 
-            <div class="element-rows" id="elementRows"></div>
+            <div id="solidInputs" class="solid-inputs">
+                <div class="form-grid" style="margin-bottom: 14px;">
+                    <div class="form-group search-wrap">
+                        <label for="compoundSearch">Search Compound (Local + PubChem)</label>
+                        <input type="text" id="compoundSearch" class="input-control" placeholder="e.g. HMTA, sodium octadecyl sulfate, zinc acetate" autocomplete="off">
+                        <div class="search-results" id="compoundResults"></div>
+                        <span class="field-hint" id="searchHint">Instant local list + live PubChem lookup (names, acronyms, CAS)</span>
+                    </div>
 
-            <div class="solid-actions">
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" class="btn" id="addElementBtn">+ Add Element</button>
-                    <button type="button" class="btn btn-secondary" id="resetSolidBtn">Reset (NaCl)</button>
+                    <div class="form-group">
+                        <label for="manualMolarMass">Molar Mass (g/mol)</label>
+                        <input type="number" id="manualMolarMass" class="input-control" min="0" step="any" placeholder="Enter g/mol directly">
+                        <span class="field-hint" id="molarMassModeHint">Auto-calculated from elements (or type directly)</span>
+                    </div>
                 </div>
-                <div class="formula-summary" id="solidSummary"></div>
+
+                <div class="formula-bar">
+                    <input type="text" id="formulaInput" class="input-control" placeholder="Or type formula (e.g. Zn(OAc)2*2H2O, Zn(CH3COO)2, Ca(OH)2)" aria-label="Chemical formula">
+                    <button type="button" class="btn btn-secondary" id="parseFormulaBtn">Load Formula</button>
+                </div>
+                <div class="error-text" id="formulaError"></div>
+
+                <div class="element-rows" id="elementRows"></div>
+
+                <div class="solid-actions">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn" id="addElementBtn">+ Add Element</button>
+                        <button type="button" class="btn btn-secondary" id="resetSolidBtn">Reset (NaCl)</button>
+                    </div>
+                    <div class="formula-summary" id="solidSummary"></div>
+                </div>
             </div>
         </div>
 
-        <!-- Step 2: Target Concentration & Volume -->
+        <!-- Step 2: Target Concentration & Volume / Measured Mass -->
         <div class="calc-card">
-            <h2 class="section-title">2. Target Concentration &amp; Volume</h2>
+            <h2 class="section-title">2. Concentration &amp; Measurement</h2>
             <div class="form-grid">
+                <div class="form-group">
+                    <label for="calcMode">Calculation Mode</label>
+                    <select id="calcMode" class="input-control">
+                        <option value="forward">Target Volume &rarr; Solid to Weigh</option>
+                        <option value="reverse">Measured Solid &rarr; Volume to Prepare</option>
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label for="concType">Concentration Type</label>
                     <select id="concType" class="input-control">
@@ -347,7 +478,7 @@
                     <input type="number" id="valenceInput" class="input-control" value="1" min="1" step="1">
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" id="volumeGroup">
                     <label for="targetVol">Target Solution Volume</label>
                     <div class="inline-pair">
                         <input type="number" id="targetVol" class="input-control" value="250" min="0" step="any">
@@ -355,6 +486,17 @@
                             <option value="mL" selected>mL</option>
                             <option value="L">L</option>
                             <option value="uL">µL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" id="massGroup" style="display: none;">
+                    <label for="measuredMass">Measured Solid Mass</label>
+                    <div class="inline-pair">
+                        <input type="number" id="measuredMass" class="input-control" value="1.5" min="0" step="any">
+                        <select id="massUnit" class="input-control" aria-label="Mass unit">
+                            <option value="g" selected>g</option>
+                            <option value="mg">mg</option>
                         </select>
                     </div>
                 </div>
@@ -410,6 +552,126 @@
 
         const ELEMENT_MAP = Object.fromEntries(ELEMENTS.map(([sym, name, mass]) => [sym, { name, mass }]));
 
+        // Lightweight offline database of common lab solids (name, formula, search aliases)
+        const COMPOUNDS = [
+            { name: "Sodium chloride", formula: "NaCl", aliases: "table salt" },
+            { name: "Potassium chloride", formula: "KCl", aliases: "" },
+            { name: "Calcium chloride", formula: "CaCl2", aliases: "" },
+            { name: "Calcium chloride dihydrate", formula: "CaCl2*2H2O", aliases: "" },
+            { name: "Magnesium chloride hexahydrate", formula: "MgCl2*6H2O", aliases: "" },
+            { name: "Magnesium sulfate heptahydrate", formula: "MgSO4*7H2O", aliases: "epsom salt" },
+            { name: "Copper(II) sulfate pentahydrate", formula: "CuSO4*5H2O", aliases: "cupric sulfate" },
+            { name: "Zinc acetate", formula: "Zn(CH3COO)2", aliases: "Zn(OAc)2 zinc diacetate" },
+            { name: "Zinc acetate dihydrate", formula: "Zn(CH3COO)2*2H2O", aliases: "Zn(OAc)2*2H2O" },
+            { name: "Sodium acetate", formula: "CH3COONa", aliases: "NaOAc" },
+            { name: "Sodium acetate trihydrate", formula: "CH3COONa*3H2O", aliases: "NaOAc*3H2O" },
+            { name: "Potassium acetate", formula: "CH3COOK", aliases: "KOAc" },
+            { name: "Ammonium acetate", formula: "NH4CH3COO", aliases: "NH4OAc" },
+            { name: "Copper(II) acetate monohydrate", formula: "Cu(CH3COO)2*H2O", aliases: "Cu(OAc)2" },
+            { name: "Lead(II) acetate trihydrate", formula: "Pb(CH3COO)2*3H2O", aliases: "Pb(OAc)2" },
+            { name: "Zinc sulfate heptahydrate", formula: "ZnSO4*7H2O", aliases: "" },
+            { name: "Zinc chloride", formula: "ZnCl2", aliases: "" },
+            { name: "Iron(II) sulfate heptahydrate", formula: "FeSO4*7H2O", aliases: "ferrous sulfate" },
+            { name: "Iron(III) chloride hexahydrate", formula: "FeCl3*6H2O", aliases: "ferric chloride" },
+            { name: "Nickel(II) sulfate hexahydrate", formula: "NiSO4*6H2O", aliases: "" },
+            { name: "Cobalt(II) chloride hexahydrate", formula: "CoCl2*6H2O", aliases: "" },
+            { name: "Manganese(II) chloride tetrahydrate", formula: "MnCl2*4H2O", aliases: "" },
+            { name: "Aluminum sulfate octadecahydrate", formula: "Al2(SO4)3*18H2O", aliases: "aluminium sulfate" },
+            { name: "Aluminum chloride hexahydrate", formula: "AlCl3*6H2O", aliases: "aluminium chloride hexahydrate" },
+            { name: "Silver nitrate", formula: "AgNO3", aliases: "" },
+            { name: "Sodium hydroxide", formula: "NaOH", aliases: "caustic soda" },
+            { name: "Potassium hydroxide", formula: "KOH", aliases: "" },
+            { name: "Sodium carbonate", formula: "Na2CO3", aliases: "soda ash" },
+            { name: "Sodium bicarbonate", formula: "NaHCO3", aliases: "baking soda" },
+            { name: "Potassium carbonate", formula: "K2CO3", aliases: "" },
+            { name: "Sodium sulfate", formula: "Na2SO4", aliases: "" },
+            { name: "Potassium nitrate", formula: "KNO3", aliases: "" },
+            { name: "Sodium nitrate", formula: "NaNO3", aliases: "" },
+            { name: "Calcium nitrate tetrahydrate", formula: "Ca(NO3)2*4H2O", aliases: "" },
+            { name: "Ammonium chloride", formula: "NH4Cl", aliases: "" },
+            { name: "Ammonium sulfate", formula: "(NH4)2SO4", aliases: "" },
+            { name: "Potassium permanganate", formula: "KMnO4", aliases: "" },
+            { name: "Potassium dichromate", formula: "K2Cr2O7", aliases: "" },
+            { name: "Sodium thiosulfate pentahydrate", formula: "Na2S2O3*5H2O", aliases: "" },
+            { name: "Sodium phosphate dibasic", formula: "Na2HPO4", aliases: "disodium hydrogen phosphate PBS" },
+            { name: "Sodium phosphate monobasic", formula: "NaH2PO4", aliases: "monosodium phosphate PBS" },
+            { name: "Potassium phosphate monobasic", formula: "KH2PO4", aliases: "PBS" },
+            { name: "Potassium phosphate dibasic", formula: "K2HPO4", aliases: "PBS" },
+            { name: "Borax (Sodium tetraborate decahydrate)", formula: "Na2B4O7*10H2O", aliases: "" },
+            { name: "EDTA disodium salt dihydrate", formula: "C10H14N2Na2O8*2H2O", aliases: "Na2EDTA" },
+            { name: "Trisodium citrate dihydrate", formula: "Na3C6H5O7*2H2O", aliases: "sodium citrate" },
+            { name: "Citric acid", formula: "C6H8O7", aliases: "" },
+            { name: "Oxalic acid dihydrate", formula: "H2C2O4*2H2O", aliases: "" },
+            { name: "Tris base", formula: "C4H11NO3", aliases: "Trizma tromethamine buffer" },
+            { name: "HEPES", formula: "C8H18N2O4S", aliases: "buffer" },
+            { name: "MES", formula: "C6H13NO4S", aliases: "buffer" },
+            { name: "Glucose (D-glucose)", formula: "C6H12O6", aliases: "dextrose" },
+            { name: "Sucrose", formula: "C12H22O11", aliases: "sugar" },
+            { name: "Urea", formula: "CH4N2O", aliases: "CO(NH2)2" },
+            { name: "Ascorbic acid", formula: "C6H8O6", aliases: "vitamin C" },
+            { name: "HMTA (Hexamethylenetetramine)", formula: "C6H12N4", aliases: "hexamine methenamine urotropine" },
+            { name: "Sodium octadecyl sulfate", formula: "C18H37NaO4S", aliases: "stearyl sulfate" },
+            { name: "Sodium dodecyl sulfate (SDS)", formula: "C12H25NaO4S", aliases: "SLS lauryl sulfate" }
+        ];
+
+        const CACHE_KEY = "g30_chem_compounds_v1";
+
+        function loadCachedCompounds() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                if (!raw) return;
+                const cached = JSON.parse(raw);
+                if (!Array.isArray(cached)) return;
+                const existing = new Set(COMPOUNDS.map((c) => c.name.toLowerCase()));
+                for (const item of cached) {
+                    if (item && item.name && (item.formula || (isFinite(item.mw) && item.mw > 0)) && !existing.has(item.name.toLowerCase())) {
+                        COMPOUNDS.unshift(item);
+                        existing.add(item.name.toLowerCase());
+                    }
+                }
+            } catch (_) {
+                // Ignore storage errors (e.g. private browsing)
+            }
+        }
+
+        function saveCompoundToCache(name, formula, mw) {
+            const cleanName = name.trim();
+            if (!cleanName) return;
+            const entry = {
+                name: cleanName,
+                formula: formula || "",
+                mw: isFinite(mw) && mw > 0 ? mw : null,
+                aliases: "saved"
+            };
+            const existingIdx = COMPOUNDS.findIndex((c) => c.name.toLowerCase() === cleanName.toLowerCase());
+            if (existingIdx >= 0) {
+                COMPOUNDS[existingIdx] = entry;
+            } else {
+                COMPOUNDS.unshift(entry);
+            }
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                const cached = raw ? JSON.parse(raw) : [];
+                const list = Array.isArray(cached) ? cached.filter((c) => c && c.name && c.name.toLowerCase() !== cleanName.toLowerCase()) : [];
+                list.unshift(entry);
+                localStorage.setItem(CACHE_KEY, JSON.stringify(list.slice(0, 200)));
+            } catch (_) {
+                // Ignore storage errors
+            }
+        }
+
+        loadCachedCompounds();
+
+        // Common organic/ligand abbreviations expanded before periodic table lookup
+        const ABBREVS = [
+            ["AcOH", [["C", 2], ["H", 4], ["O", 2]]],
+            ["OAc", [["C", 2], ["H", 3], ["O", 2]]],
+            ["AcO", [["C", 2], ["H", 3], ["O", 2]]],
+            ["Me", [["C", 1], ["H", 3]]],
+            ["Et", [["C", 2], ["H", 5]]],
+            ["Ph", [["C", 6], ["H", 5]]]
+        ];
+
         const CONC_LABELS = {
             M: "Target Concentration (M)",
             mM: "Target Concentration (mM)",
@@ -420,16 +682,57 @@
             gL: "Target Concentration (g/L)"
         };
 
+        const solidCard = document.getElementById("solidCard");
+        const solidInputsEl = document.getElementById("solidInputs");
+        const lockSolidBtn = document.getElementById("lockSolidBtn");
         const elementRowsEl = document.getElementById("elementRows");
         const formulaInput = document.getElementById("formulaInput");
         const formulaError = document.getElementById("formulaError");
+        const compoundSearch = document.getElementById("compoundSearch");
+        const compoundResults = document.getElementById("compoundResults");
+        const searchHint = document.getElementById("searchHint");
+        const manualMolarMassEl = document.getElementById("manualMolarMass");
+        const molarMassModeHint = document.getElementById("molarMassModeHint");
+        const calcModeEl = document.getElementById("calcMode");
         const concTypeEl = document.getElementById("concType");
         const targetConcEl = document.getElementById("targetConc");
         const targetConcLabel = document.getElementById("targetConcLabel");
         const valenceGroup = document.getElementById("valenceGroup");
         const valenceInput = document.getElementById("valenceInput");
+        const volumeGroup = document.getElementById("volumeGroup");
         const targetVolEl = document.getElementById("targetVol");
         const volUnitEl = document.getElementById("volUnit");
+        const massGroup = document.getElementById("massGroup");
+        const measuredMassEl = document.getElementById("measuredMass");
+        const massUnitEl = document.getElementById("massUnit");
+        const outPrimaryLabel = document.getElementById("outPrimaryLabel");
+
+        let isManualMolarMass = false;
+        let isSolidLocked = false;
+        let lastCalculatedGrams = null;
+        let lastCalculatedLiters = null;
+        let pubchemTimer = null;
+        let searchRequestId = 0;
+
+        function setSolidLocked(locked) {
+            isSolidLocked = locked;
+            solidCard.classList.toggle("solid-locked", locked);
+            lockSolidBtn.classList.toggle("locked", locked);
+            lockSolidBtn.textContent = locked ? "Locked — Unlock Solid" : "Lock Solid";
+            lockSolidBtn.setAttribute("aria-pressed", String(locked));
+            solidInputsEl.querySelectorAll("input, select, button").forEach((el) => {
+                el.disabled = locked;
+            });
+            if (locked) {
+                compoundResults.style.display = "none";
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            }[ch]));
+        }
 
         function buildElementOptions(selectedSymbol) {
             return ELEMENTS.map(([sym, name, mass]) => {
@@ -449,10 +752,17 @@
                 <button type="button" class="btn btn-remove" title="Remove element" aria-label="Remove element">&times;</button>
             `;
 
-            row.querySelector(".el-select").addEventListener("change", calculate);
-            row.querySelector(".el-count").addEventListener("input", calculate);
+            row.querySelector(".el-select").addEventListener("change", () => {
+                isManualMolarMass = false;
+                calculate();
+            });
+            row.querySelector(".el-count").addEventListener("input", () => {
+                isManualMolarMass = false;
+                calculate();
+            });
             row.querySelector(".btn-remove").addEventListener("click", () => {
                 if (elementRowsEl.children.length > 1) {
+                    isManualMolarMass = false;
                     row.remove();
                     calculate();
                 }
@@ -462,12 +772,13 @@
         }
 
         function setSolidRows(entries) {
+            isManualMolarMass = false;
             elementRowsEl.innerHTML = "";
             entries.forEach(([sym, count]) => addElementRow(sym, count));
             calculate();
         }
 
-        // Parses formulas like NaCl, Ca(OH)2, CuSO4*5H2O, CuSO4·5H2O
+        // Parses formulas like NaCl, Ca(OH)2, CuSO4*5H2O, Zn(OAc)2*2H2O
         function parseFormula(raw) {
             const cleaned = raw.trim().replace(/\s+/g, "");
             if (!cleaned) throw new Error("Enter a chemical formula first.");
@@ -503,15 +814,27 @@
                             top[el] = (top[el] || 0) + cnt * factor;
                         }
                     } else if (/[A-Z]/.test(ch)) {
-                        const symMatch = part.slice(idx).match(/^[A-Z][a-z]?/);
-                        const sym = symMatch[0];
-                        if (!ELEMENT_MAP[sym]) throw new Error(`Unknown element: ${sym}`);
-                        idx += sym.length;
-                        const numMatch = part.slice(idx).match(/^\d+(\.\d+)?/);
-                        const cnt = numMatch ? parseFloat(numMatch[0]) : 1;
-                        if (numMatch) idx += numMatch[0].length;
-                        const top = stack[stack.length - 1];
-                        top[sym] = (top[sym] || 0) + cnt;
+                        const abbr = ABBREVS.find(([key]) => part.startsWith(key, idx));
+                        if (abbr) {
+                            idx += abbr[0].length;
+                            const numMatch = part.slice(idx).match(/^\d+(\.\d+)?/);
+                            const cnt = numMatch ? parseFloat(numMatch[0]) : 1;
+                            if (numMatch) idx += numMatch[0].length;
+                            const top = stack[stack.length - 1];
+                            for (const [el, elCnt] of abbr[1]) {
+                                top[el] = (top[el] || 0) + elCnt * cnt;
+                            }
+                        } else {
+                            const symMatch = part.slice(idx).match(/^[A-Z][a-z]?/);
+                            const sym = symMatch[0];
+                            if (!ELEMENT_MAP[sym]) throw new Error(`Unknown element: ${sym}`);
+                            idx += sym.length;
+                            const numMatch = part.slice(idx).match(/^\d+(\.\d+)?/);
+                            const cnt = numMatch ? parseFloat(numMatch[0]) : 1;
+                            if (numMatch) idx += numMatch[0].length;
+                            const top = stack[stack.length - 1];
+                            top[sym] = (top[sym] || 0) + cnt;
+                        }
                     } else {
                         throw new Error(`Unexpected character "${ch}" in formula.`);
                     }
@@ -528,6 +851,10 @@
             return entries;
         }
 
+        function calcMolarMassFromEntries(entries) {
+            return entries.reduce((sum, [sym, cnt]) => sum + (ELEMENT_MAP[sym] ? ELEMENT_MAP[sym].mass * cnt : 0), 0);
+        }
+
         function formatSmart(value, unit) {
             if (!isFinite(value) || value < 0) return "—";
             if (value === 0) return `0 ${unit}`;
@@ -539,17 +866,32 @@
 
         function calculate() {
             const rows = Array.from(elementRowsEl.querySelectorAll(".element-row"));
-            let molarMass = 0;
+            let autoMolarMass = 0;
             const formulaParts = [];
 
             for (const row of rows) {
                 const sym = row.querySelector(".el-select").value;
                 const count = parseFloat(row.querySelector(".el-count").value);
                 if (!isNaN(count) && count > 0 && ELEMENT_MAP[sym]) {
-                    molarMass += ELEMENT_MAP[sym].mass * count;
+                    autoMolarMass += ELEMENT_MAP[sym].mass * count;
                     formulaParts.push(count === 1 ? sym : `${sym}${count}`);
                 }
             }
+
+            let molarMass = autoMolarMass;
+            if (isManualMolarMass) {
+                const manualVal = parseFloat(manualMolarMassEl.value);
+                molarMass = !isNaN(manualVal) && manualVal > 0 ? manualVal : 0;
+                molarMassModeHint.textContent = "Using manual molar mass (edit elements or load compound to reset)";
+            } else {
+                manualMolarMassEl.value = autoMolarMass > 0 ? autoMolarMass.toFixed(3) : "";
+                molarMassModeHint.textContent = "Auto-calculated from elements (or type directly)";
+            }
+
+            const mode = calcModeEl.value;
+            volumeGroup.style.display = mode === "forward" ? "flex" : "none";
+            massGroup.style.display = mode === "reverse" ? "flex" : "none";
+            outPrimaryLabel.textContent = mode === "forward" ? "Solid to Weigh" : "Volume to Prepare";
 
             const type = concTypeEl.value;
             targetConcLabel.textContent = CONC_LABELS[type];
@@ -558,21 +900,27 @@
             const conc = parseFloat(targetConcEl.value);
             const vol = parseFloat(targetVolEl.value);
             const volUnit = volUnitEl.value;
+            const measuredMass = parseFloat(measuredMassEl.value);
+            const massUnit = massUnitEl.value;
             const valence = Math.max(1, parseFloat(valenceInput.value) || 1);
 
             const volInLiters = volUnit === "L" ? vol : volUnit === "mL" ? vol / 1000 : vol / 1e6;
 
             document.getElementById("outMolarMass").textContent = molarMass > 0 ? molarMass.toFixed(3) : "—";
-            document.getElementById("outFormulaDisplay").textContent = formulaParts.length ? `${formulaParts.join("")} (g/mol)` : "g/mol";
-            document.getElementById("solidSummary").innerHTML = molarMass > 0
-                ? `Formula: <strong>${formulaParts.join("")}</strong> &bull; Molar mass: <strong>${molarMass.toFixed(3)} g/mol</strong>`
-                : "Add at least one element with count &gt; 0.";
+            document.getElementById("outFormulaDisplay").textContent = isManualMolarMass
+                ? "Manual molar mass (g/mol)"
+                : (formulaParts.length ? `${formulaParts.join("")} (g/mol)` : "g/mol");
+            document.getElementById("solidSummary").innerHTML = isManualMolarMass
+                ? `Manual molar mass: <strong>${molarMass > 0 ? molarMass.toFixed(3) : "—"} g/mol</strong>`
+                : (autoMolarMass > 0
+                    ? `Formula: <strong>${formulaParts.join("")}</strong> &bull; Molar mass: <strong>${autoMolarMass.toFixed(3)} g/mol</strong>`
+                    : "Add at least one element with count &gt; 0.");
 
             if (molarMass <= 0 || isNaN(conc) || conc < 0) {
                 document.getElementById("outGPerL").textContent = "—";
                 document.getElementById("outGPerLSub").textContent = "grams per liter (g/L)";
                 document.getElementById("outWeigh").textContent = "—";
-                document.getElementById("outWeighSub").textContent = "for target volume";
+                document.getElementById("outWeighSub").textContent = mode === "forward" ? "for target volume" : "for measured solid";
                 return;
             }
 
@@ -589,34 +937,305 @@
             document.getElementById("outGPerL").textContent = formatSmart(gPerL, "g/L");
             document.getElementById("outGPerLSub").textContent = `= ${formatSmart(equivM, "M")} (${formatSmart(gPerL, "mg/mL")})`;
 
-            if (isNaN(vol) || vol < 0) {
-                document.getElementById("outWeigh").textContent = "—";
-                document.getElementById("outWeighSub").textContent = "enter valid volume";
-                return;
-            }
+            if (mode === "forward") {
+                if (isNaN(vol) || vol < 0) {
+                    document.getElementById("outWeigh").textContent = "—";
+                    document.getElementById("outWeighSub").textContent = "enter valid volume";
+                    return;
+                }
 
-            const massGrams = gPerL * volInLiters;
-            if (massGrams > 0 && massGrams < 0.01) {
-                document.getElementById("outWeigh").textContent = formatSmart(massGrams * 1000, "mg");
-                document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams, "g")} in ${vol} ${volUnit}`;
+                const massGrams = gPerL * volInLiters;
+                lastCalculatedGrams = massGrams;
+                if (massGrams > 0 && massGrams < 0.01) {
+                    document.getElementById("outWeigh").textContent = formatSmart(massGrams * 1000, "mg");
+                    document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams, "g")} in ${vol} ${volUnit}`;
+                } else {
+                    document.getElementById("outWeigh").textContent = formatSmart(massGrams, "g");
+                    document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams * 1000, "mg")} in ${vol} ${volUnit}`;
+                }
             } else {
-                document.getElementById("outWeigh").textContent = formatSmart(massGrams, "g");
-                document.getElementById("outWeighSub").textContent = `${formatSmart(massGrams * 1000, "mg")} in ${vol} ${volUnit}`;
+                if (isNaN(measuredMass) || measuredMass < 0 || gPerL <= 0) {
+                    document.getElementById("outWeigh").textContent = "—";
+                    document.getElementById("outWeighSub").textContent = gPerL <= 0 ? "enter concentration > 0" : "enter valid mass";
+                    return;
+                }
+
+                const massGrams = massUnit === "g" ? measuredMass : measuredMass / 1000;
+                const reqLiters = massGrams / gPerL;
+                lastCalculatedLiters = reqLiters;
+
+                if (reqLiters >= 1) {
+                    document.getElementById("outWeigh").textContent = formatSmart(reqLiters, "L");
+                    document.getElementById("outWeighSub").textContent = `${formatSmart(reqLiters * 1000, "mL")} for ${measuredMass} ${massUnit}`;
+                } else if (reqLiters >= 0.001 || reqLiters === 0) {
+                    document.getElementById("outWeigh").textContent = formatSmart(reqLiters * 1000, "mL");
+                    document.getElementById("outWeighSub").textContent = `${formatSmart(reqLiters, "L")} for ${measuredMass} ${massUnit}`;
+                } else {
+                    document.getElementById("outWeigh").textContent = formatSmart(reqLiters * 1e6, "µL");
+                    document.getElementById("outWeighSub").textContent = `${formatSmart(reqLiters * 1000, "mL")} for ${measuredMass} ${massUnit}`;
+                }
             }
         }
 
+        function buildDropdownHtml(query, localMatches, pubchemNames, pubchemStatus) {
+            let html = "";
+
+            if (localMatches.length) {
+                html += `<div class="search-divider">Local Database</div>`;
+                html += localMatches.map((c) => {
+                    let mw = c.mw || 0;
+                    if (c.formula) {
+                        try { mw = calcMolarMassFromEntries(parseFormula(c.formula)); } catch (_) {}
+                    }
+                    const meta = c.formula
+                        ? `${escapeHtml(c.formula)} &bull; ${mw.toFixed(2)} g/mol`
+                        : `${mw.toFixed(2)} g/mol`;
+                    return `
+                        <div class="search-item" data-formula="${escapeHtml(c.formula || "")}" data-mw="${mw || ""}" data-name="${escapeHtml(c.name)}">
+                            <span class="search-item-name">${escapeHtml(c.name)}</span>
+                            <span class="search-item-meta">${meta}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            const q = query.trim();
+            if (q.length >= 2) {
+                html += `<div class="search-divider">PubChem Online</div>`;
+                if (pubchemStatus === "loading") {
+                    html += `<div class="search-item" data-pubchem="${escapeHtml(q)}">
+                        <span class="search-item-name">Look up &ldquo;${escapeHtml(q)}&rdquo; directly</span>
+                        <span class="search-item-meta">Searching PubChem...</span>
+                    </div>`;
+                } else {
+                    const localNames = new Set(localMatches.map((c) => c.name.toLowerCase()));
+                    const filteredPubChem = (pubchemNames || []).filter((n) => !localNames.has(n.toLowerCase()));
+                    const hasExact = filteredPubChem.some((n) => n.toLowerCase() === q.toLowerCase());
+
+                    if (!hasExact) {
+                        html += `<div class="search-item" data-pubchem="${escapeHtml(q)}">
+                            <span class="search-item-name">Look up &ldquo;${escapeHtml(q)}&rdquo; on PubChem</span>
+                            <span class="search-item-meta">Exact name / CAS</span>
+                        </div>`;
+                    }
+
+                    html += filteredPubChem.map((name) => `
+                        <div class="search-item" data-pubchem="${escapeHtml(name)}">
+                            <span class="search-item-name">${escapeHtml(name)}</span>
+                            <span class="search-item-meta">PubChem</span>
+                        </div>
+                    `).join("");
+
+                    if (pubchemStatus === "error") {
+                        html += `<div class="search-item"><span class="search-item-meta">PubChem offline or unreachable.</span></div>`;
+                    }
+                }
+            } else if (!localMatches.length) {
+                html = `<div class="search-item"><span class="search-item-meta">Type at least 2 characters to search PubChem.</span></div>`;
+            }
+
+            return html;
+        }
+
+        function renderCompoundResults(query) {
+            if (isSolidLocked) return;
+            const q = query.trim().toLowerCase();
+            const localMatches = (q
+                ? COMPOUNDS.filter((c) =>
+                    c.name.toLowerCase().includes(q) ||
+                    c.formula.toLowerCase().includes(q) ||
+                    c.aliases.toLowerCase().includes(q)
+                )
+                : COMPOUNDS
+            ).slice(0, 8);
+
+            clearTimeout(pubchemTimer);
+            const reqId = ++searchRequestId;
+
+            if (q.length >= 2) {
+                compoundResults.innerHTML = buildDropdownHtml(query, localMatches, [], "loading");
+                compoundResults.style.display = "block";
+
+                pubchemTimer = setTimeout(async () => {
+                    try {
+                        const url = `https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/${encodeURIComponent(query.trim())}/json?limit=6`;
+                        const res = await fetch(url);
+                        if (!res.ok) throw new Error("PubChem error");
+                        const data = await res.json();
+                        if (reqId !== searchRequestId || isSolidLocked) return;
+                        const names = (data.dictionary_terms && data.dictionary_terms.compound) || data.autoc_list || [];
+                        compoundResults.innerHTML = buildDropdownHtml(query, localMatches, names, "done");
+                        compoundResults.style.display = "block";
+                    } catch (_) {
+                        if (reqId !== searchRequestId || isSolidLocked) return;
+                        compoundResults.innerHTML = buildDropdownHtml(query, localMatches, [], "error");
+                        compoundResults.style.display = "block";
+                    }
+                }, 300);
+            } else {
+                compoundResults.innerHTML = buildDropdownHtml(query, localMatches, [], "done");
+                compoundResults.style.display = "block";
+            }
+        }
+
+        function normalizeChemSpelling(name) {
+            return name
+                .replace(/aluminium/gi, "aluminum")
+                .replace(/sulph/gi, "sulf")
+                .replace(/caesium/gi, "cesium");
+        }
+
+        async function fetchPubChemProperties(name) {
+            const url = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(name)}/property/MolecularFormula,MolecularWeight/JSON`;
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            const data = await res.json();
+            return data && data.PropertyTable && data.PropertyTable.Properties && data.PropertyTable.Properties[0];
+        }
+
+        async function loadFromPubChem(name) {
+            if (isSolidLocked) return;
+            compoundSearch.value = name;
+            compoundResults.style.display = "none";
+            formulaError.style.display = "none";
+            searchHint.textContent = `Fetching "${name}" from PubChem...`;
+
+            try {
+                let prop = await fetchPubChemProperties(name);
+                if (!prop) {
+                    const normalized = normalizeChemSpelling(name);
+                    if (normalized.toLowerCase() !== name.toLowerCase()) {
+                        prop = await fetchPubChemProperties(normalized);
+                    }
+                }
+                if (!prop) throw new Error(`"${name}" was not found on PubChem.`);
+
+                const rawFormula = (prop.MolecularFormula || "").replace(/([A-Za-z0-9)\]])[+-]\d*(?=$|[·*•.])/g, "$1");
+                const mw = parseFloat(prop.MolecularWeight);
+
+                if (rawFormula) {
+                    try {
+                        const entries = parseFormula(rawFormula);
+                        const calcMw = calcMolarMassFromEntries(entries);
+                        formulaInput.value = rawFormula;
+                        setSolidRows(entries);
+                        saveCompoundToCache(name, rawFormula, isFinite(mw) ? mw : calcMw);
+                        searchHint.textContent = `Loaded & saved locally: ${rawFormula} (${isFinite(mw) ? mw.toFixed(2) : calcMw.toFixed(2)} g/mol)`;
+                        return;
+                    } catch (_) {
+                        // Fall through to manual molar mass if formula syntax is unusual
+                    }
+                }
+
+                if (isFinite(mw) && mw > 0) {
+                    isManualMolarMass = true;
+                    manualMolarMassEl.value = mw.toFixed(3);
+                    calculate();
+                    saveCompoundToCache(name, "", mw);
+                    searchHint.textContent = `Loaded & saved locally: ${mw.toFixed(3)} g/mol`;
+                } else {
+                    throw new Error(`Could not determine molar mass for "${name}".`);
+                }
+            } catch (err) {
+                searchHint.textContent = "Instant local list + live PubChem lookup (names, acronyms, CAS)";
+                formulaError.textContent = err.message || "Failed to fetch from PubChem.";
+                formulaError.style.display = "block";
+            }
+        }
+
+        compoundSearch.addEventListener("input", () => renderCompoundResults(compoundSearch.value));
+        compoundSearch.addEventListener("focus", () => renderCompoundResults(compoundSearch.value));
+        compoundSearch.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && compoundSearch.value.trim().length >= 2) {
+                e.preventDefault();
+                loadFromPubChem(compoundSearch.value.trim());
+            }
+        });
+
+        compoundResults.addEventListener("click", (e) => {
+            if (isSolidLocked) return;
+            const localItem = e.target.closest(".search-item[data-name]");
+            if (localItem) {
+                const formula = localItem.getAttribute("data-formula");
+                const mw = parseFloat(localItem.getAttribute("data-mw"));
+                const name = localItem.getAttribute("data-name");
+                compoundSearch.value = name;
+                formulaError.style.display = "none";
+                compoundResults.style.display = "none";
+                searchHint.textContent = "Instant local list + live PubChem lookup (names, acronyms, CAS)";
+                if (formula) {
+                    formulaInput.value = formula;
+                    setSolidRows(parseFormula(formula));
+                } else if (isFinite(mw) && mw > 0) {
+                    formulaInput.value = "";
+                    isManualMolarMass = true;
+                    manualMolarMassEl.value = mw.toFixed(3);
+                    calculate();
+                }
+                return;
+            }
+
+            const pubchemItem = e.target.closest(".search-item[data-pubchem]");
+            if (pubchemItem) {
+                loadFromPubChem(pubchemItem.getAttribute("data-pubchem"));
+            }
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".search-wrap")) {
+                compoundResults.style.display = "none";
+            }
+        });
+
+        lockSolidBtn.addEventListener("click", () => {
+            setSolidLocked(!isSolidLocked);
+        });
+
+        calcModeEl.addEventListener("change", () => {
+            if (calcModeEl.value === "reverse" && lastCalculatedGrams !== null && lastCalculatedGrams > 0) {
+                if (lastCalculatedGrams < 0.01) {
+                    massUnitEl.value = "mg";
+                    measuredMassEl.value = Number((lastCalculatedGrams * 1000).toPrecision(4));
+                } else {
+                    massUnitEl.value = "g";
+                    measuredMassEl.value = Number(lastCalculatedGrams.toPrecision(4));
+                }
+            } else if (calcModeEl.value === "forward" && lastCalculatedLiters !== null && lastCalculatedLiters > 0) {
+                if (lastCalculatedLiters >= 1) {
+                    volUnitEl.value = "L";
+                    targetVolEl.value = Number(lastCalculatedLiters.toPrecision(4));
+                } else {
+                    volUnitEl.value = "mL";
+                    targetVolEl.value = Number((lastCalculatedLiters * 1000).toPrecision(4));
+                }
+            }
+            calculate();
+        });
+
+        manualMolarMassEl.addEventListener("input", () => {
+            if (isSolidLocked) return;
+            isManualMolarMass = true;
+            calculate();
+        });
+
         document.getElementById("addElementBtn").addEventListener("click", () => {
+            if (isSolidLocked) return;
+            isManualMolarMass = false;
             addElementRow("O", 1);
             calculate();
         });
 
         document.getElementById("resetSolidBtn").addEventListener("click", () => {
+            if (isSolidLocked) return;
+            compoundSearch.value = "";
             formulaInput.value = "";
             formulaError.style.display = "none";
+            searchHint.textContent = "Instant local list + live PubChem lookup (names, acronyms, CAS)";
             setSolidRows([["Na", 1], ["Cl", 1]]);
         });
 
         document.getElementById("parseFormulaBtn").addEventListener("click", () => {
+            if (isSolidLocked) return;
             try {
                 const entries = parseFormula(formulaInput.value);
                 formulaError.style.display = "none";
@@ -634,7 +1253,7 @@
             }
         });
 
-        [concTypeEl, targetConcEl, valenceInput, targetVolEl, volUnitEl].forEach((el) => {
+        [concTypeEl, targetConcEl, valenceInput, targetVolEl, volUnitEl, measuredMassEl, massUnitEl].forEach((el) => {
             el.addEventListener("input", calculate);
             el.addEventListener("change", calculate);
         });
